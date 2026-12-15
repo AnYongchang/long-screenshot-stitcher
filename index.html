@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Long Screenshot Stitcher</title>
+<meta name="description" content="Stitch overlapping phone screenshots into one long image, right in your browser. Nothing is uploaded. 长截图拼接 / 縦長スクショ結合 / 긴 스크린샷 합치기">
+<meta name="theme-color" content="#0b5d63">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Stitcher">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="apple-touch-icon.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1416);--ink:light-dark(#14161a,#e8eef0);--mute:light-dark(#5b6470,#93a3a8);--line:light-dark(#dde2e6,#24343a);--card:light-dark(#f3f6f7,#132024);--acc:light-dark(#0b5d63,#4fb7bd);--accInk:light-dark(#ffffff,#0d1416);--warn:light-dark(#a1430b,#f0a36b)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans","Hiragino Sans GB","Apple SD Gothic Neo","Noto Sans CJK SC","Noto Sans SC",system-ui,sans-serif;overflow-x:clip}
+main{max-width:760px;margin:0 auto;padding:12px 16px 40px}
+button,.btn{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button:focus-visible,.btn:focus-within,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+.pri{background:var(--acc);color:var(--accInk);border-color:var(--acc);font-weight:600}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.top{display:flex;justify-content:flex-end}
+.top select{font:inherit;font-size:14px;min-height:36px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+h1{font-size:clamp(30px,7.5vw,44px);line-height:1.08;margin:4px 0 8px;font-weight:700;letter-spacing:-.01em}
+.lead{color:var(--mute);margin:0 0 20px;max-width:34em}
+.pick{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:60px;font-size:18px}
+.pick input{position:absolute;opacity:0;width:1px;height:1px}
+.hero{margin:22px 0 0;display:flex;justify-content:center}
+.hero svg{width:100%;max-width:520px;height:auto}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0 0;padding:0;list-style:none;font-size:14px;color:var(--mute);text-align:center}
+.steps b{display:block;color:var(--ink);font-size:15px}
+#work{display:none;margin-top:22px}
+h2{font-size:19px;margin:22px 0 10px;line-height:1.3}
+.strip{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x mandatory}
+.th{flex:none;width:92px;scroll-snap-align:start;text-align:center;font-size:13px;color:var(--mute)}
+.th img{display:block;width:92px;height:150px;object-fit:cover;object-position:top;border-radius:10px;border:1px solid var(--line);background:var(--card)}
+.th .ctl{display:flex;justify-content:center;gap:2px;margin-top:4px}
+.th button{min-height:36px;min-width:30px;padding:0 6px;font-size:14px;border-radius:8px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#status{margin:14px 0 0;color:var(--mute);font-size:15px;min-height:1.5em}
+.seam{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px}
+.seam .t{font-weight:600}
+.seam .s{font-size:13px;color:var(--mute)}
+.seam .s.bad{color:var(--warn)}
+.seam .adj{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}
+.seam .adj button{min-height:40px;padding:0 12px;font-size:14px}
+.res{position:relative;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+.res img{display:block;width:100%;height:auto}
+.mark{position:absolute;left:0;right:0;height:0;border-top:2px dashed #e0245e;pointer-events:none}
+.mark span{position:absolute;right:6px;top:-22px;background:#e0245e;color:#fff;font-size:12px;padding:1px 7px;border-radius:8px}
+.note{font-size:14px;color:var(--mute);margin:8px 0 0}
+label.chk{display:flex;align-items:center;gap:8px;font-size:15px;min-height:44px}
+label.chk input{width:20px;height:20px;accent-color:var(--acc)}
+#save{width:100%;min-height:54px;font-size:17px}
+.wm{border:1px solid var(--line);border-radius:12px;padding:12px}
+.wm input[type=text]{width:100%;font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.wm input[type=text]:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+.f{display:grid;grid-template-columns:5.5em minmax(0,1fr);align-items:center;gap:8px;margin-top:10px;font-size:15px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{min-height:40px;padding:0 14px;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--acc);color:var(--accInk);border-color:var(--acc)}
+.f input[type=range]{width:100%;accent-color:var(--acc);min-height:40px}
+footer{max-width:760px;margin:0 auto;padding:0 16px 32px;font-size:13px;color:var(--mute);text-align:center}
+footer a{color:var(--acc)}
+</style>
+</head>
+<body>
+<main>
+<div class="top"><select id="lang" aria-label="Language">
+<option value="zh-CN">简体中文</option><option value="zh-TW">繁體中文</option><option value="ja">日本語</option><option value="en">English</option><option value="ko">한국어</option>
+</select></div>
+<h1 data-i="title"></h1>
+<p class="lead" data-i="lead"></p>
+<label class="btn pri pick" id="pickLbl"><input id="file" type="file" accept="image/*" multiple><span id="pickTxt"></span></label>
+
+<section id="empty">
+<div class="hero"><svg viewBox="0 0 520 300" role="img" id="heroSvg">
+<g fill="none" stroke="currentColor" stroke-width="2" style="color:var(--line)">
+<rect x="14" y="20" width="96" height="170" rx="14" fill="var(--card)"/><rect x="128" y="62" width="96" height="170" rx="14" fill="var(--card)"/><rect x="242" y="104" width="96" height="170" rx="14" fill="var(--card)"/>
+</g>
+<g fill="var(--acc)"><rect x="14" y="20" width="96" height="26" rx="14"/><rect x="128" y="62" width="96" height="26" rx="14"/><rect x="242" y="104" width="96" height="26" rx="14"/></g>
+<g fill="var(--mute)" opacity=".55">
+<rect x="26" y="58" width="56" height="12" rx="6"/><rect x="50" y="80" width="48" height="12" rx="6"/><rect x="26" y="102" width="62" height="12" rx="6"/><rect x="26" y="150" width="50" height="12" rx="6" fill="var(--warn)" opacity=".9"/>
+<rect x="140" y="100" width="50" height="12" rx="6" fill="var(--warn)" opacity=".9"/><rect x="160" y="124" width="52" height="12" rx="6"/><rect x="140" y="146" width="44" height="12" rx="6"/><rect x="140" y="196" width="60" height="12" rx="6" fill="var(--acc)" opacity=".7"/>
+<rect x="254" y="142" width="60" height="12" rx="6" fill="var(--acc)" opacity=".7"/><rect x="270" y="166" width="56" height="12" rx="6"/><rect x="254" y="188" width="46" height="12" rx="6"/>
+</g>
+<path d="M352 150h38" stroke="var(--acc)" stroke-width="4" stroke-linecap="round"/><path d="M380 138l14 12-14 12" fill="none" stroke="var(--acc)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="410" y="10" width="96" height="282" rx="14" fill="var(--card)" stroke="var(--line)" stroke-width="2"/>
+<rect x="410" y="10" width="96" height="26" rx="14" fill="var(--acc)"/>
+<g fill="var(--mute)" opacity=".55"><rect x="422" y="46" width="56" height="12" rx="6"/><rect x="446" y="66" width="48" height="12" rx="6"/><rect x="422" y="86" width="62" height="12" rx="6"/><rect x="422" y="106" width="50" height="12" rx="6" fill="var(--warn)" opacity=".9"/><rect x="442" y="126" width="52" height="12" rx="6"/><rect x="422" y="146" width="44" height="12" rx="6"/><rect x="422" y="166" width="60" height="12" rx="6" fill="var(--acc)" opacity=".7"/><rect x="438" y="186" width="56" height="12" rx="6"/><rect x="422" y="206" width="46" height="12" rx="6"/></g>
+</svg></div>
+<ol class="steps"><li><b data-i="s1b"></b><span data-i="s1"></span></li><li><b data-i="s2b"></b><span data-i="s2"></span></li><li><b data-i="s3b"></b><span data-i="s3"></span></li></ol>
+</section>
+
+<section id="work">
+<h2><span data-i="order"></span> <span id="cnt" style="color:var(--mute);font-weight:400;font-size:15px"></span></h2>
+<div class="strip" id="strip"></div>
+<div class="row"><button id="rev" data-i="rev"></button><button id="clear" data-i="clear"></button></div>
+<p id="status" aria-live="polite"></p>
+
+<div id="seamBox"><h2 data-i="seams"></h2><div id="seams"></div></div>
+
+<h2 data-i="wm"></h2>
+<div class="wm">
+<input type="text" id="wmText" maxlength="40" autocomplete="off">
+<div class="f"><span data-i="wmPos"></span><div class="seg" id="wmMode"><button data-v="off" data-i="wmOff"></button><button data-v="corner" data-i="wmCorner"></button><button data-v="tile" data-i="wmTile"></button></div></div>
+<div class="f"><span data-i="wmColor"></span><div class="seg" id="wmColor"><button data-v="dark" data-i="wmDark"></button><button data-v="light" data-i="wmLight"></button></div></div>
+<div class="f"><label for="wmSize" data-i="wmSize"></label><input type="range" id="wmSize" min="1" max="6" step="1"></div>
+<div class="f"><label for="wmAlpha" data-i="wmAlpha"></label><input type="range" id="wmAlpha" min="10" max="90" step="5"></div>
+</div>
+
+<h2 data-i="result"></h2>
+<div class="row" style="margin:0 0 10px"><label class="chk"><input type="checkbox" id="showMarks" checked><span data-i="showMarks"></span></label></div>
+<div class="res" id="res"><img id="out"></div>
+<p class="note" id="scaleNote"></p>
+<div style="margin-top:14px"><button class="pri" id="save" disabled data-i="save"></button></div>
+<p class="note" data-i="saveNote"></p>
+</section>
+</main>
+<footer><span data-i="privacy"></span><br><a href="https://github.com/AnYongchang/long-screenshot-stitcher">GitHub</a> · MIT License</footer>
+<script>
+{
+// ---- core v2: find scroll shift d (B row y == A row y+d), cut in the middle of the matching band ----
+const N = 64;
+
+function makeSig(gray, w, h) {
+  const x0 = Math.floor(w * 0.01), x1 = Math.floor(w * 0.975);
+  const bw = (x1 - x0) / N;
+  const d = new Float32Array(h * N), c = new Float32Array(h * 16), info = new Uint8Array(h), e = new Uint8Array(h);
+  for (let y = 0; y < h; y++) {
+    const row = y * w;
+    let mn = 255, mx = 0;
+    for (let b = 0; b < N; b++) {
+      const s = Math.floor(x0 + b * bw), e = Math.max(s + 1, Math.floor(x0 + (b + 1) * bw));
+      let t = 0;
+      for (let x = s; x < e; x++) t += gray[row + x];
+      const v = t / (e - s);
+      d[y * N + b] = v;
+      c[y * 16 + (b >> 2)] += v / 4;
+      if (v < mn) mn = v;
+      if (v > mx) mx = v;
+    }
+    info[y] = mx - mn > 12 ? 1 : 0;
+  }
+  // edge rows: textured and different from the row 3 above -> distinctive evidence
+  for (let y = 3; y < h; y++) if (info[y]) {
+    let t = 0;
+    for (let i = 0; i < N; i++) t += Math.abs(d[y * N + i] - d[(y - 3) * N + i]);
+    e[y] = t / N > 3 ? 1 : 0;
+  }
+  return { h, d, c, info, e };
+}
+
+function rowDiff(A, ya, B, yb) {
+  const a = ya * N, b = yb * N;
+  let t = 0;
+  for (let i = 0; i < N; i++) t += Math.abs(A.d[a + i] - B.d[b + i]);
+  return t / N;
+}
+
+// evaluate shift d exactly: longest band of matching rows (gaps <= 3 rows), scored by textured rows in it
+function evalShift(A, B, d) {
+  const n = Math.min(B.h, A.h - d);
+  let best = { s0: 0, s1: 0, sc: 0 }, s0 = -1, last = -1, sc = 0;
+  for (let y = 0; y <= n; y++) {
+    const good = y < n && rowDiff(A, y + d, B, y) <= 1.5;
+    if (good) {
+      if (s0 < 0 || y - last > 4) { s0 = y; sc = 0; }
+      last = y;
+      if (B.e[y]) sc++;
+      if (sc > best.sc || (sc === best.sc && last + 1 - s0 > best.s1 - best.s0)) best = { s0, s1: last + 1, sc };
+    }
+  }
+  return Object.assign({ d }, best);
+}
+
+function matchPair(A, B) {
+  const lo = 8, hi = A.h - 24;
+  // coarse: every 3rd textured row of B, 16-col signature
+  const ys = [];
+  for (let y = 0; y < B.h; y += 2) if (B.e[y]) ys.push(y);
+  const score = new Float32Array(hi + 1);
+  for (let d = lo; d <= hi; d++) {
+    let s = 0;
+    for (const y of ys) {
+      if (y + d >= A.h) break;
+      const a = (y + d) * N, b = y * N;
+      let t = 0;
+      for (let i = 0; i < N && t <= 160; i++) t += Math.abs(A.d[a + i] - B.d[b + i]);
+      if (t <= 160) s++;
+    }
+    score[d] = s;
+  }
+  const cand = [];
+  for (let d = lo; d <= hi; d++) {
+    if (!score[d]) continue;
+    let peak = true;
+    for (let k = Math.max(lo, d - 3); k <= Math.min(hi, d + 3); k++) if (score[k] > score[d] || (score[k] === score[d] && k < d)) { peak = false; break; }
+    if (peak) cand.push(d);
+  }
+  cand.sort((p, q) => score[q] - score[p]);
+  let best = null;
+  for (const d0 of cand.slice(0, 16)) for (let d = Math.max(lo, d0 - 2); d <= Math.min(hi, d0 + 2); d++) {
+    const r = evalShift(A, B, d);
+    if (!best || r.sc > best.sc || (r.sc === best.sc && r.s1 - r.s0 > best.s1 - best.s0)) best = r;
+  }
+  if (!best || best.sc < 6 || best.s1 - best.s0 < 24) return { d: A.h, seam: 0, ok: false };
+  return { d: best.d, seam: Math.round((best.s0 + best.s1) / 2), s0: best.s0, s1: best.s1, ok: true };
+}
+
+// heights + pairs -> slices [img, y0, y1]
+function layout(heights, pairs) {
+  const n = heights.length, out = [];
+  for (let k = 0; k < n; k++) {
+    const s = k === 0 ? 0 : pairs[k - 1].seam;
+    const e = k === n - 1 ? heights[k] : Math.min(heights[k], pairs[k].seam + pairs[k].d);
+    if (e > s) out.push([k, s, e]);
+  }
+  return out;
+}
+
+const I18N = {
+'zh-CN': {
+  title: '长截图拼接',
+  lead: '选几张上下有重叠的截图，自动找出重复的部分，去掉后拼成一张长图。顶部标题栏和底部输入栏（包括半透明的）只保留一份。',
+  pick: '选择截图', pickMore: '继续添加截图', hero: '三张截图合成一张长图',
+  s1b: '1 截图', s1: '边滑边截，每张和上一张留一点重叠',
+  s2b: '2 选图', s2: '按从上到下的顺序选',
+  s3b: '3 保存', s3: '检查接缝，存到相册',
+  order: '截图顺序', count: n => `共 ${n} 张，从上到下`, rev: '倒序', clear: '清空重来',
+  seams: '接缝', wm: '水印', wmPh: '输入水印文字，留空就不加', wmPos: '位置', wmOff: '不加', wmCorner: '右下角', wmTile: '斜向平铺',
+  wmColor: '颜色', wmDark: '深色', wmLight: '浅色', wmSize: '大小', wmAlpha: '不透明',
+  result: '结果', showMarks: '显示接缝位置（只是标记，不会存进图片）', outAlt: '拼接结果', save: '保存长图',
+  saveNote: '也可以长按上面的图片，选“存储到照片”。', privacy: '图片只在你的设备里处理，不会上传。',
+  thumb: i => `第 ${i} 张`, moveL: '前移', moveR: '后移', del: '删除',
+  reading: '正在读取图片…', readFail: '有一张图片读不了，已跳过。',
+  analyzing: (i, n) => `正在分析第 ${i}/${n} 张…`, matching: (i, n) => `正在寻找重叠 ${i}/${n}…`,
+  needMore: '再选至少一张截图才能拼接。', allOk: '已自动对齐全部接缝，检查一下就可以保存了。',
+  badFlip: n => `有 ${n} 处没对上，看起来顺序反了：调一下顺序或点“倒序”。`,
+  bad: n => `有 ${n} 处没对上：两张之间重叠太少，或重叠部分全是空白。可以补一张中间的截图，或在下面手动调。`,
+  err: m => '处理出错了：' + m,
+  pair: (a, b) => `第 ${a} → ${b} 张`, manual: '已手动调整', auto: '已自动对齐', flipS: '没对上，顺序可能反了', badS: '没对上，直接上下接起来了',
+  lower: '下半部分', move: (up, px) => `下半部分${up ? '上移' : '下移'}${px}像素`, reset: '恢复自动', locate: '定位',
+  scaled: (p, w, h) => `图片很长，为了能在手机上保存，已缩小到 ${p}%（${w}×${h}）。`, size: (w, h) => `尺寸 ${w}×${h}`,
+  mark: i => `接缝 ${i}`,
+  shared: '已交给系统保存。在分享面板里选“存储图像”就会进相册。', downloaded: '已下载。',
+  canceled: '已取消保存。', saveFail: '这里保存不了，请长按图片选“存储到照片”。'
+},
+'zh-TW': {
+  title: '長截圖拼接',
+  lead: '選幾張上下有重疊的截圖，自動找出重複的部分，去掉後拼成一張長圖。頂部標題列和底部輸入列（包括半透明的）只保留一份。',
+  pick: '選擇截圖', pickMore: '繼續新增截圖', hero: '三張截圖合成一張長圖',
+  s1b: '1 截圖', s1: '邊滑邊截，每張和上一張留一點重疊',
+  s2b: '2 選圖', s2: '依照由上到下的順序選',
+  s3b: '3 儲存', s3: '檢查接縫，存到相簿',
+  order: '截圖順序', count: n => `共 ${n} 張，由上到下`, rev: '倒序', clear: '清空重來',
+  seams: '接縫', wm: '浮水印', wmPh: '輸入浮水印文字，留空就不加', wmPos: '位置', wmOff: '不加', wmCorner: '右下角', wmTile: '斜向平鋪',
+  wmColor: '顏色', wmDark: '深色', wmLight: '淺色', wmSize: '大小', wmAlpha: '不透明',
+  result: '結果', showMarks: '顯示接縫位置（只是標記，不會存進圖片）', outAlt: '拼接結果', save: '儲存長圖',
+  saveNote: '也可以長按上面的圖片，選「儲存到照片」。', privacy: '圖片只在你的裝置裡處理，不會上傳。',
+  thumb: i => `第 ${i} 張`, moveL: '前移', moveR: '後移', del: '刪除',
+  reading: '正在讀取圖片…', readFail: '有一張圖片讀不了，已略過。',
+  analyzing: (i, n) => `正在分析第 ${i}/${n} 張…`, matching: (i, n) => `正在尋找重疊 ${i}/${n}…`,
+  needMore: '再選至少一張截圖才能拼接。', allOk: '已自動對齊全部接縫，檢查一下就可以儲存了。',
+  badFlip: n => `有 ${n} 處沒對上，看起來順序反了：調整順序或點「倒序」。`,
+  bad: n => `有 ${n} 處沒對上：兩張之間重疊太少，或重疊部分全是空白。可以補一張中間的截圖，或在下面手動調整。`,
+  err: m => '處理出錯了：' + m,
+  pair: (a, b) => `第 ${a} → ${b} 張`, manual: '已手動調整', auto: '已自動對齊', flipS: '沒對上，順序可能反了', badS: '沒對上，直接上下接起來了',
+  lower: '下半部分', move: (up, px) => `下半部分${up ? '上移' : '下移'}${px}像素`, reset: '恢復自動', locate: '定位',
+  scaled: (p, w, h) => `圖片很長，為了能在手機上儲存，已縮小到 ${p}%（${w}×${h}）。`, size: (w, h) => `尺寸 ${w}×${h}`,
+  mark: i => `接縫 ${i}`,
+  shared: '已交給系統儲存。在分享選單裡選「儲存影像」就會存進相簿。', downloaded: '已下載。',
+  canceled: '已取消儲存。', saveFail: '這裡無法儲存，請長按圖片選「儲存到照片」。'
+},
+ja: {
+  title: '縦長スクショ結合',
+  lead: '上下が少し重なったスクリーンショットを何枚か選ぶと、重なった部分を自動で見つけて取り除き、1枚の縦長画像につなげます。上のタイトルバーと下の入力欄（半透明のものも）は1つだけ残します。',
+  pick: 'スクショを選ぶ', pickMore: 'スクショを追加', hero: '3枚のスクショを1枚の縦長画像にまとめる',
+  s1b: '1 撮る', s1: 'スクロールしながら、前の画面と少し重なるように撮る',
+  s2b: '2 選ぶ', s2: '上から下の順に選ぶ',
+  s3b: '3 保存', s3: 'つなぎ目を確認して写真に保存',
+  order: '並び順', count: n => `全 ${n} 枚、上から下`, rev: '逆順', clear: 'やり直す',
+  seams: 'つなぎ目', wm: '透かし', wmPh: '透かしの文字（空欄なら付けません）', wmPos: '位置', wmOff: 'なし', wmCorner: '右下', wmTile: '斜めに敷き詰め',
+  wmColor: '色', wmDark: '濃い色', wmLight: '薄い色', wmSize: 'サイズ', wmAlpha: '不透明度',
+  result: '結果', showMarks: 'つなぎ目の位置を表示（目印だけで、画像には入りません）', outAlt: '結合した画像', save: '縦長画像を保存',
+  saveNote: '上の画像を長押しして「"写真"に保存」を選んでも保存できます。', privacy: '画像はお使いの端末の中だけで処理され、アップロードされません。',
+  thumb: i => `${i} 枚目`, moveL: '前へ', moveR: '後ろへ', del: '削除',
+  reading: '画像を読み込んでいます…', readFail: '読み込めない画像が1枚あったので、スキップしました。',
+  analyzing: (i, n) => `${i}/${n} 枚目を解析中…`, matching: (i, n) => `重なりを探しています ${i}/${n}…`,
+  needMore: 'つなげるには、もう1枚以上選んでください。', allOk: 'すべてのつなぎ目を自動で合わせました。確認したら保存できます。',
+  badFlip: n => `${n} か所が合いませんでした。順番が逆のようです。並びを直すか「逆順」を押してください。`,
+  bad: n => `${n} か所が合いませんでした。重なりが少なすぎるか、重なった部分が真っ白です。間のスクショを足すか、下で手動調整してください。`,
+  err: m => 'エラーが起きました：' + m,
+  pair: (a, b) => `${a} → ${b} 枚目`, manual: '手動で調整済み', auto: '自動で合わせました', flipS: '合いません。順番が逆かもしれません', badS: '合わないため、そのまま上下につなげました',
+  lower: '下側の画像', move: (up, px) => `下側を${px}ピクセル${up ? '上へ' : '下へ'}`, reset: '自動に戻す', locate: '表示',
+  scaled: (p, w, h) => `画像が長いため、スマホで保存できるよう ${p}% に縮小しました（${w}×${h}）。`, size: (w, h) => `サイズ ${w}×${h}`,
+  mark: i => `つなぎ目 ${i}`,
+  shared: '共有メニューを開きました。「画像を保存」を選ぶと写真に入ります。', downloaded: 'ダウンロードしました。',
+  canceled: '保存をキャンセルしました。', saveFail: 'ここでは保存できません。画像を長押しして「"写真"に保存」を選んでください。'
+},
+en: {
+  title: 'Long Screenshot Stitcher',
+  lead: 'Pick a few screenshots that overlap from top to bottom. It finds the repeated part, removes it and joins them into one long image. Fixed top and bottom bars (even semi-transparent ones) are kept only once.',
+  pick: 'Choose screenshots', pickMore: 'Add more screenshots', hero: 'Three screenshots joined into one long image',
+  s1b: '1 Capture', s1: 'Scroll and capture, leaving some overlap with the previous shot',
+  s2b: '2 Pick', s2: 'Select them in top-to-bottom order',
+  s3b: '3 Save', s3: 'Check the seams and save to Photos',
+  order: 'Order', count: n => `${n} images, top to bottom`, rev: 'Reverse', clear: 'Start over',
+  seams: 'Seams', wm: 'Watermark', wmPh: 'Watermark text (leave empty for none)', wmPos: 'Position', wmOff: 'None', wmCorner: 'Bottom right', wmTile: 'Diagonal tiles',
+  wmColor: 'Color', wmDark: 'Dark', wmLight: 'Light', wmSize: 'Size', wmAlpha: 'Opacity',
+  result: 'Result', showMarks: 'Show seam positions (markers only, not saved in the image)', outAlt: 'Stitched image', save: 'Save long image',
+  saveNote: 'You can also long-press the image above and choose "Save to Photos".', privacy: 'Images are processed only on your device and never uploaded.',
+  thumb: i => `#${i}`, moveL: 'Move earlier', moveR: 'Move later', del: 'Remove',
+  reading: 'Reading images…', readFail: 'One image could not be read and was skipped.',
+  analyzing: (i, n) => `Analyzing image ${i}/${n}…`, matching: (i, n) => `Finding overlap ${i}/${n}…`,
+  needMore: 'Pick at least one more screenshot to stitch.', allOk: 'All seams aligned automatically. Check them, then save.',
+  badFlip: n => `${n} seam(s) did not match and the order looks reversed. Reorder them or tap "Reverse".`,
+  bad: n => `${n} seam(s) did not match: too little overlap, or the overlap is blank. Add a screenshot in between, or adjust by hand below.`,
+  err: m => 'Something went wrong: ' + m,
+  pair: (a, b) => `#${a} → #${b}`, manual: 'Adjusted by hand', auto: 'Aligned automatically', flipS: 'No match; order may be reversed', badS: 'No match; joined end to end',
+  lower: 'Lower image', move: (up, px) => `Move lower image ${up ? 'up' : 'down'} ${px} px`, reset: 'Back to auto', locate: 'Show',
+  scaled: (p, w, h) => `The image is very long, so it was scaled to ${p}% (${w}×${h}) to save on a phone.`, size: (w, h) => `Size ${w}×${h}`,
+  mark: i => `Seam ${i}`,
+  shared: 'Share sheet opened. Choose "Save Image" to put it in Photos.', downloaded: 'Downloaded.',
+  canceled: 'Save canceled.', saveFail: 'Saving is not available here. Long-press the image and choose "Save to Photos".'
+},
+ko: {
+  title: '긴 스크린샷 합치기',
+  lead: '위아래가 조금씩 겹치는 스크린샷을 여러 장 고르면, 겹친 부분을 자동으로 찾아 지우고 한 장의 긴 이미지로 이어 붙입니다. 위쪽 제목 표시줄과 아래쪽 입력창(반투명 포함)은 한 번만 남깁니다.',
+  pick: '스크린샷 선택', pickMore: '스크린샷 추가', hero: '스크린샷 세 장을 긴 이미지 한 장으로 합치기',
+  s1b: '1 캡처', s1: '스크롤하면서 이전 화면과 조금 겹치게 캡처',
+  s2b: '2 선택', s2: '위에서 아래 순서로 선택',
+  s3b: '3 저장', s3: '이음새를 확인하고 사진에 저장',
+  order: '순서', count: n => `총 ${n}장, 위에서 아래`, rev: '역순', clear: '처음부터',
+  seams: '이음새', wm: '워터마크', wmPh: '워터마크 문구 (비워 두면 넣지 않음)', wmPos: '위치', wmOff: '없음', wmCorner: '오른쪽 아래', wmTile: '대각선 반복',
+  wmColor: '색', wmDark: '어둡게', wmLight: '밝게', wmSize: '크기', wmAlpha: '불투명도',
+  result: '결과', showMarks: '이음새 위치 표시 (표시만 하고 이미지에는 저장되지 않음)', outAlt: '합친 이미지', save: '긴 이미지 저장',
+  saveNote: '위 이미지를 길게 눌러 "사진에 저장"을 선택해도 됩니다.', privacy: '이미지는 기기 안에서만 처리되며 업로드되지 않습니다.',
+  thumb: i => `${i}번째`, moveL: '앞으로', moveR: '뒤로', del: '삭제',
+  reading: '이미지를 읽는 중…', readFail: '읽을 수 없는 이미지가 있어 건너뛰었습니다.',
+  analyzing: (i, n) => `${i}/${n}번째 이미지 분석 중…`, matching: (i, n) => `겹친 부분 찾는 중 ${i}/${n}…`,
+  needMore: '합치려면 스크린샷을 한 장 이상 더 선택하세요.', allOk: '모든 이음새를 자동으로 맞췄습니다. 확인한 뒤 저장하세요.',
+  badFlip: n => `${n}곳이 맞지 않습니다. 순서가 반대인 것 같습니다. 순서를 바꾸거나 "역순"을 누르세요.`,
+  bad: n => `${n}곳이 맞지 않습니다. 겹친 부분이 너무 적거나 비어 있습니다. 중간 스크린샷을 추가하거나 아래에서 직접 조정하세요.`,
+  err: m => '오류가 발생했습니다: ' + m,
+  pair: (a, b) => `${a} → ${b}번째`, manual: '직접 조정함', auto: '자동으로 맞춤', flipS: '맞지 않음, 순서가 반대일 수 있음', badS: '맞지 않아 그대로 이어 붙임',
+  lower: '아래 이미지', move: (up, px) => `아래 이미지를 ${px}픽셀 ${up ? '위로' : '아래로'}`, reset: '자동으로', locate: '보기',
+  scaled: (p, w, h) => `이미지가 길어서 휴대폰에 저장할 수 있도록 ${p}%로 줄였습니다 (${w}×${h}).`, size: (w, h) => `크기 ${w}×${h}`,
+  mark: i => `이음새 ${i}`,
+  shared: '공유 메뉴를 열었습니다. "이미지 저장"을 선택하면 사진에 저장됩니다.', downloaded: '다운로드했습니다.',
+  canceled: '저장을 취소했습니다.', saveFail: '여기서는 저장할 수 없습니다. 이미지를 길게 눌러 "사진에 저장"을 선택하세요.'
+}
+};
+
+function pickLang() {
+  try { const q = new URLSearchParams(location.search).get('lang'); if (q && I18N[q]) return q; } catch (e) {}
+  try { const s = localStorage.getItem('stitch-lang'); if (s && I18N[s]) return s; } catch (e) {}
+  for (const l of (navigator.languages || [navigator.language || 'en'])) {
+    const v = String(l).toLowerCase();
+    if (v.startsWith('zh')) return /tw|hk|mo|hant/.test(v) ? 'zh-TW' : 'zh-CN';
+    if (v.startsWith('ja')) return 'ja';
+    if (v.startsWith('ko')) return 'ko';
+    if (v.startsWith('en')) return 'en';
+  }
+  return 'en';
+}
+let LANG = pickLang();
+const T = (k, ...a) => { const v = I18N[LANG][k] ?? I18N.en[k]; return typeof v === 'function' ? v(...a) : v; };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+const $ = id => document.getElementById(id);
+let wm = { text: '', mode: 'off', color: 'dark', size: 3, alpha: 35 };
+try { const s = JSON.parse(localStorage.getItem('stitch-wm') || 'null'); if (s && typeof s === 'object') wm = Object.assign(wm, s); } catch (e) {}
+let items = [], pairs = [], W0 = 0, outBlob = null, outURL = '', seamYs = [], renderTimer = 0, busy = false, lastSay = null, lastScale = null;
+
+const tick = () => new Promise(r => setTimeout(r, 0));
+const say = (k, ...a) => { lastSay = k ? [k, a] : null; $('status').textContent = k ? T(k, ...a) : ''; };
+
+function applyLang() {
+  document.documentElement.lang = LANG;
+  document.title = T('title');
+  $('lang').value = LANG;
+  document.querySelectorAll('[data-i]').forEach(el => { el.textContent = T(el.dataset.i); });
+  $('heroSvg').setAttribute('aria-label', T('hero'));
+  $('wmText').placeholder = T('wmPh');
+  $('out').alt = T('outAlt');
+  if (lastSay) $('status').textContent = T(lastSay[0], ...lastSay[1]);
+  if (lastScale) $('scaleNote').textContent = lastScale[0] < 1 ? T('scaled', Math.round(lastScale[0] * 100), lastScale[1], lastScale[2]) : T('size', lastScale[1], lastScale[2]);
+  drawStrip(); drawSeams(); drawMarks();
+}
+$('lang').addEventListener('change', e => { LANG = e.target.value; try { localStorage.setItem('stitch-lang', LANG); } catch (er) {} applyLang(); });
+
+async function loadBmp(file) {
+  try { return await createImageBitmap(file); } catch (e) {}
+  const url = URL.createObjectURL(file);
+  const im = new Image();
+  await new Promise((ok, no) => { im.onload = ok; im.onerror = no; im.src = url; });
+  return im;
+}
+
+function sigOf(it) {
+  const w = W0, h = Math.round(it.h * W0 / it.w);
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext('2d', { willReadFrequently: true });
+  x.drawImage(it.bmp, 0, 0, w, h);
+  const p = x.getImageData(0, 0, w, h).data, g = new Uint8Array(w * h);
+  for (let i = 0, j = 0; j < g.length; i += 4, j++) g[j] = (p[i] * 77 + p[i + 1] * 150 + p[i + 2] * 29) >> 8;
+  c.width = c.height = 1;
+  it.nh = h;
+  return makeSig(g, w, h);
+}
+
+async function analyze() {
+  if (busy) return; busy = true;
+  $('save').disabled = true;
+  try {
+    if (!items.length) return;
+    W0 = items[0].w;
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i];
+      if (!it.sig || it.sigW !== W0) { say('analyzing', i + 1, items.length); await tick(); it.sig = sigOf(it); it.sigW = W0; }
+    }
+    pairs = [];
+    for (let i = 0; i + 1 < items.length; i++) {
+      say('matching', i + 1, items.length - 1); await tick();
+      const r = matchPair(items[i].sig, items[i + 1].sig);
+      r.auto = true;
+      if (!r.ok) r.flip = matchPair(items[i + 1].sig, items[i].sig).ok;
+      pairs.push(r);
+    }
+    const bad = pairs.filter(p => !p.ok).length, flip = pairs.some(p => p.flip);
+    if (items.length < 2) say('needMore'); else if (!bad) say('allOk'); else if (flip) say('badFlip', bad); else say('bad', bad);
+    drawSeams();
+    await render();
+  } catch (e) { say('err', (e && e.message) || e); }
+  finally { busy = false; }
+}
+
+function drawStrip() {
+  $('empty').style.display = items.length ? 'none' : '';
+  $('work').style.display = items.length ? 'block' : 'none';
+  $('pickTxt').textContent = items.length ? T('pickMore') : T('pick');
+  $('cnt').textContent = items.length ? T('count', items.length) : '';
+  $('strip').innerHTML = items.map((it, i) => `<div class="th"><img src="${it.url}" alt="${esc(T('thumb', i + 1))}"><div>${esc(T('thumb', i + 1))}</div><div class="ctl"><button data-a="l" data-i="${i}" aria-label="${esc(T('moveL'))}" ${i ? '' : 'disabled'}>←</button><button data-a="r" data-i="${i}" aria-label="${esc(T('moveR'))}" ${i < items.length - 1 ? '' : 'disabled'}>→</button><button data-a="x" data-i="${i}" aria-label="${esc(T('del'))}">✕</button></div></div>`).join('');
+}
+
+function drawSeams() {
+  $('seamBox').style.display = pairs.length ? '' : 'none';
+  $('seams').innerHTML = pairs.map((p, i) => `<div class="seam"><div><div class="t">${esc(T('pair', i + 1, i + 2))}</div><div class="s${p.ok || !p.auto ? '' : ' bad'}">${esc(!p.auto ? T('manual') : p.ok ? T('auto') : p.flip ? T('flipS') : T('badS'))}</div></div><button data-g="${i}">${esc(T('locate'))}</button><div class="adj"><span class="s" style="align-self:center">${esc(T('lower'))}</span>${[-50, -5, -1, 1, 5, 50].map(d => `<button data-s="${i}" data-d="${d}" aria-label="${esc(T('move', d < 0, Math.abs(d)))}">${d < 0 ? '↑' : '↓'}${Math.abs(d)}</button>`).join('')}${p.auto ? '' : `<button data-s="${i}" data-d="reset">${esc(T('reset'))}</button>`}</div></div>`).join('');
+}
+
+async function render() {
+  if (!items.length) return;
+  const sl = layout(items.map(it => it.nh), pairs);
+  const total = sl.reduce((t, [, a, b]) => t + b - a, 0);
+  const s = Math.min(1, Math.sqrt(16.0e6 / (W0 * total)), 32000 / total);
+  const cw = Math.round(W0 * s), ch = Math.round(total * s);
+  const c = document.createElement('canvas'); c.width = cw; c.height = ch;
+  const x = c.getContext('2d');
+  x.imageSmoothingQuality = 'high';
+  let acc = 0; seamYs = [];
+  for (const [k, a, b] of sl) {
+    const it = items[k], r = it.h / it.nh, dy = Math.round(acc * s), dh = Math.round((acc + b - a) * s) - dy;
+    if (acc > 0) seamYs.push({ k, y: acc / total });
+    x.drawImage(it.bmp, 0, a * r, it.w, (b - a) * r, 0, dy, cw, dh);
+    acc += b - a;
+  }
+  drawWM(x, cw, ch);
+  lastScale = [s, cw, ch];
+  $('scaleNote').textContent = s < 1 ? T('scaled', Math.round(s * 100), cw, ch) : T('size', cw, ch);
+  outBlob = await new Promise(r => c.toBlob(r, 'image/png'));
+  c.width = c.height = 1;
+  if (outURL) URL.revokeObjectURL(outURL);
+  outURL = URL.createObjectURL(outBlob);
+  $('out').src = outURL;
+  drawMarks();
+  $('save').disabled = !outBlob;
+}
+
+function drawWM(x, cw, ch) {
+  const t = wm.text.trim();
+  if (!t || wm.mode === 'off') return;
+  const fs = Math.round(cw * (wm.mode === 'tile' ? 0.03 : 0.026) * (0.6 + wm.size * 0.25));
+  x.save();
+  x.globalAlpha = wm.alpha / 100;
+  x.font = `600 ${fs}px -apple-system, "PingFang SC", "Hiragino Sans", "Apple SD Gothic Neo", "Noto Sans CJK SC", sans-serif`;
+  x.lineJoin = 'round';
+  x.lineWidth = Math.max(2, fs * 0.12);
+  x.fillStyle = wm.color === 'dark' ? '#111' : '#fff';
+  x.strokeStyle = wm.color === 'dark' ? 'rgba(255,255,255,.55)' : 'rgba(0,0,0,.35)';
+  const put = (s, px, py) => { x.strokeText(s, px, py); x.fillText(s, px, py); };
+  if (wm.mode === 'corner') {
+    x.textAlign = 'right'; x.textBaseline = 'bottom';
+    put(t, cw - fs * 0.8, ch - fs * 0.8);
+  } else {
+    const tw = x.measureText(t).width, sx = tw + fs * 4, sy = fs * 6, R = Math.hypot(cw, ch) / 2 + sx;
+    x.translate(cw / 2, ch / 2); x.rotate(-Math.PI / 6);
+    x.textAlign = 'center'; x.textBaseline = 'middle';
+    for (let yy = -R, r = 0; yy <= R; yy += sy, r++)
+      for (let xx = -R + (r % 2 ? sx / 2 : 0); xx <= R; xx += sx) put(t, xx, yy);
+  }
+  x.restore();
+}
+
+function syncWM() {
+  $('wmText').value = wm.text;
+  for (const g of ['wmMode', 'wmColor']) $(g).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === (g === 'wmMode' ? wm.mode : wm.color)));
+  $('wmSize').value = wm.size; $('wmAlpha').value = wm.alpha;
+}
+function wmChanged() { try { localStorage.setItem('stitch-wm', JSON.stringify(wm)); } catch (e) {} syncWM(); if (outBlob) later(); }
+
+function drawMarks() {
+  document.querySelectorAll('.mark').forEach(m => m.remove());
+  if (!$('showMarks').checked) return;
+  seamYs.forEach((m, i) => {
+    const d = document.createElement('div'); d.className = 'mark'; d.id = 'mk' + i; d.style.top = (m.y * 100) + '%';
+    const t = document.createElement('span'); t.textContent = T('mark', i + 1); d.appendChild(t);
+    $('res').appendChild(d);
+  });
+}
+
+function later() { clearTimeout(renderTimer); renderTimer = setTimeout(() => { render().catch(e => say('err', e.message)); }, 180); }
+
+async function addFiles(list) {
+  const fs = [...list].filter(f => f.type.startsWith('image/') || /\.(png|jpe?g|webp|heic)$/i.test(f.name));
+  if (!fs.length) return;
+  say('reading'); $('work').style.display = 'block';
+  for (const f of fs) {
+    try { const bmp = await loadBmp(f); items.push({ bmp, w: bmp.width, h: bmp.height, url: URL.createObjectURL(f) }); }
+    catch (e) { say('readFail'); }
+  }
+  drawStrip(); await analyze();
+}
+
+$('file').addEventListener('change', e => { addFiles(e.target.files); e.target.value = ''; });
+document.addEventListener('dragover', e => e.preventDefault());
+document.addEventListener('drop', e => { e.preventDefault(); if (e.dataTransfer) addFiles(e.dataTransfer.files); });
+
+$('strip').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || busy) return;
+  const i = +b.dataset.i, a = b.dataset.a;
+  if (a === 'x') { URL.revokeObjectURL(items[i].url); items.splice(i, 1); }
+  else { const j = a === 'l' ? i - 1 : i + 1; [items[i], items[j]] = [items[j], items[i]]; }
+  drawStrip();
+  if (items.length) analyze(); else { pairs = []; say(null); }
+});
+$('rev').addEventListener('click', () => { if (busy) return; items.reverse(); drawStrip(); analyze(); });
+$('clear').addEventListener('click', () => { if (busy) return; items.forEach(it => URL.revokeObjectURL(it.url)); items = []; pairs = []; outBlob = null; lastScale = null; $('out').removeAttribute('src'); drawStrip(); say(null); });
+
+$('seams').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.g != null) { const m = $('mk' + b.dataset.g); if (m) m.scrollIntoView({ block: 'center', behavior: 'smooth' }); else $('res').scrollIntoView({ block: 'start' }); return; }
+  const i = +b.dataset.s, p = pairs[i];
+  if (b.dataset.d === 'reset') { pairs[i] = Object.assign(matchPair(items[i].sig, items[i + 1].sig), { auto: true }); }
+  else { p.d = Math.max(1, Math.min(items[i].nh, p.d + +b.dataset.d)); p.auto = false; }
+  drawSeams(); later();
+});
+$('showMarks').addEventListener('change', drawMarks);
+let wmTimer = 0;
+$('wmText').addEventListener('input', e => { wm.text = e.target.value; if (wm.text.trim() && wm.mode === 'off') wm.mode = 'corner'; clearTimeout(wmTimer); wmTimer = setTimeout(wmChanged, 300); });
+$('wmMode').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { wm.mode = b.dataset.v; wmChanged(); } });
+$('wmColor').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { wm.color = b.dataset.v; wmChanged(); } });
+$('wmSize').addEventListener('input', e => { wm.size = +e.target.value; wmChanged(); });
+$('wmAlpha').addEventListener('input', e => { wm.alpha = +e.target.value; wmChanged(); });
+syncWM();
+
+$('save').addEventListener('click', async () => {
+  if (!outBlob) return;
+  const d = new Date(), z = n => String(n).padStart(2, '0');
+  const name = `long-screenshot_${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}.png`;
+  const file = new File([outBlob], name, { type: 'image/png' });
+  const mobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+  if (mobile && navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file] }); say('shared'); return; }
+    catch (err) { if (err && err.name === 'AbortError') { say('canceled'); return; } }
+  }
+  try {
+    const a = document.createElement('a'); a.href = outURL; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    say('downloaded');
+  } catch (e) { say('saveFail'); }
+});
+
+applyLang();
+}
+</script>
+</body>
+</html>
